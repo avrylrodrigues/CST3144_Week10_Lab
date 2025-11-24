@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <title> Pet Depot </title>
+        <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.1/css/all.min.css">
+        <link rel="manifest" href="petstore.webmanifest">
+        <script src="product.js"></script>
+        <style>
+            .product{
+                border: 1px grey solid;
+                padding: 20px;
+                margin: 20px;
+                text-align: center;
+            }
+        </style>
+        <script>
+            if ('serviceWorker' in navifator){
+                navigator.serviceWorker.register('service-worker.js');
+            };
+        </script>
+    </head>
+    <body>
+        <div id="app">
+            <header>
+                <h1 v-text="sitename"></h1>
+                <button v-on:click="showCheckout">
+                    {{ cartItemCount }}
+                    <span class="fas fa-cart-plus"></span>
+                    Checkout
+                </button>
+            </header>
+            <main>
+                <div v-if="showProduct">
+                    <div class="product" v-for="product in sortedProducts">
+                        <figure>
+                            <img v-bind:src="product.image">
+                        </figure>
+                        <h2 v-text="product.title"></h2>
+                        <p v-html="product.description"></p>
+                        <p>Price: {{product.price}}</p>
+                        <p>Available stock: {{product.availableInventory}}</p>
+                        <button v-on:click="addToCart(product)" v-if="canAddToCart(product)">
+                            Add to Cart
+                        </button>
+                        <button disabled="disabled" v-else>
+                            Add to Cart
+                        </button>
+                        <span v-if="product.availableInventory == cartCount(product.id)">
+                            All Out!
+                        </span>
+                        <span v-else-if="product.availableInventory - cartCount(product.id) < 5">
+                            Only {{product.availableInventory - cartCount(product.id)}} left!
+                        </span>
+                        <span v-else>
+                            Buy Now!
+                        </span>
+                        <div>
+                            <span v-for="n in product.rating" class="fas fa-star"></span>
+                            <span v-for="n in 5 - product.rating" class="far fa-star"></span>
+                        </div>
+                    </div>
+                </div>
+                <div v-else>
+                    <h2>Checkout</h2>
+                    <p>
+                        <strong>First Name:</strong>
+                        <input v-model.trim="order.firstName"/>
+                    </p>
+                    <p>
+                        <strong>Last Name:</strong>
+                        <input v-model.trim="order.lastName"/>
+                    </p>
+                    <p>
+                        <strong>Address:</strong>
+                        <input v-model.trim="order.address"/>
+                    </p>
+                    <p>
+                        <strong>City:</strong>
+                        <input v-model.trim="order.city"/>
+                    </p>
+                    <p>
+                        <strong>State:</strong>
+                        <select v-model="order.state" class="form.control">
+                            <option disabled value="">Select State</option>
+                            <option v-for="(state, key) in states" v-bind:value="state">{{key}}</option>
+                        </select>
+                    </p>
+                    <p>
+                        <strong>Zip/Postal Code:</strong>
+                        <input v-model="order.zip"/>
+                    </p>
+                    <p>
+                        <input type="checkbox" id="gift" value="true" v-model="order.gift" v-bind:true-value="order.sendGift" v-bind:false-value="order.dontSendGift">
+                        <label for="gift">Ship as Gift?</label>
+                    </p>
+                    <p>
+                        <input type="radio" id="home" value="Home" v-model="order.method">
+                        <label for="home">Home</label>
+                        <input type="radio" id="business" value="Business" v-model="order.method">
+                        <label for="business">Business</label>
+                    </p>
+                    <h2>Order Information</h2>
+                    <p>First Name: {{order.firstName}}</p>
+                    <p>Last Name: {{order.lastName}}</p>
+                    <p>Address: {{order.address}}</p>
+                    <p>City: {{order.city}}</p>
+                    <p>Zip: {{order.zip}}</p>
+                    <p>State: {{order.state}}</p>
+                    <p>Gift? {{order.gift}}</p>
+                    <p>Method: {{order.method}}</p>
+                    <button v-on:click="submitForm">Place Order</button>
+            </div>
+            </main>
+        </div>
+        
+        <script type="text/javascript">
+            var webstore = new Vue({
+                el:'#app',
+                data:{
+                    sitename:'Vue.js Pet Depot',
+                    products: product,
+                    // product:{
+                    //     id:1001,
+                    //     title:"Cat Food, 25lb bag",
+                    //     description:"A 25 pound bag of <em>irresistible</em>, "+"organic goodness for your cat",
+                    //     price:2000,
+                    //     image:"C:/Users/HP/Desktop/CST3144/Week 2/cat.png",
+                    //     availableInventory:10,
+                    //     rating: 2,
+                    // },
+                    cart:[],
+                    showProduct: true,
+                    order: {
+                    firstName: '',
+                    lastName: '',
+                    address: '',
+                    city: '',
+                    zip: '',
+                    state: '',
+                    method: 'Home',
+                    sendGift: "Send as a Gift :)",
+                    dontSendGift: "Do not send as a Gift :)"
+                    },
+                    states: {
+                    AL: 'Alabama',
+                    AR: 'Arizona',
+                    CA: 'California',
+                    NV: 'Nevada'
+                    }
+                },
+                methods:{
+                    addToCart(product){
+                        this.cart.push(product.id);
+                    },
+                    showCheckout() {
+                    this.showProduct = this.showProduct ? false : true;
+                    },
+                    submitForm() {
+                    alert("Order submitted!");
+                    },
+                    canAddToCart(product){
+                        return product.availableInventory>this.cartCount(product.id);
+                    },
+                    cartCount(id){
+                        let count = 0;
+                        for(let i = 0; i < this.cart.length; i++){
+                            if (this.cart[i] == id) {
+                                count++;
+                            }
+                        }
+                        return count;
+                    }
+                },
+                computed:{
+                    cartItemCount:function(){
+                        return this.cart.length || "";
+                    },
+                    sortedProducts(){
+                        let productsArray = this.products.slice(0);
+                        function compare(a, b) {
+                            if (a.price > b.price)
+                                return 1;
+                            if (a.price < b.price)
+                                return -1;
+                            return 0;
+                            // swap 1 and -1 if we want descemding order
+                        }
+                        return productsArray.sort(compare);
+                    }
+                }
+            });
+        </script>
+    </body>
+</html>
